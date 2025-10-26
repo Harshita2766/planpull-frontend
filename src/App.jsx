@@ -1,35 +1,48 @@
 import { useState, useEffect } from "react";
 
 function App() {
-  const [message, setMessage] = useState("Loading...");
+  const [message, setMessage] = useState("Connecting to backend...");
   const [groupName, setGroupName] = useState("");
   const [creatorId, setCreatorId] = useState("");
   const [pollData, setPollData] = useState({ group_id: "", question: "", options: ["", "", ""] });
   const [voteData, setVoteData] = useState({ poll_id: "", user_id: "", option_index: 0 });
 
-  // Test backend connection
+  const BACKEND_URL = "https://planpull-backend.onrender.com";
+
+  // ✅ Check backend connection with retry logic
   useEffect(() => {
-    fetch("http://localhost:5000/")   
-      .then(res => res.json())
-      .then(data => setMessage(data.message))
-      .catch(() => setMessage("Error connecting to backend 😢"));
+    const checkConnection = async (retries = 5) => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/`);
+        const data = await res.json();
+        setMessage(data.message || "Backend connected ✅");
+      } catch (error) {
+        if (retries > 0) {
+          setMessage(`Retrying connection... (${retries})`);
+          setTimeout(() => checkConnection(retries - 1), 3000);
+        } else {
+          setMessage("Error connecting to backend 😢");
+        }
+      }
+    };
+    checkConnection();
   }, []);
 
-  // Create Group
+  // ✅ Create Group
   const handleCreateGroup = () => {
-    fetch("http://localhost:5000/groups", {   // <- changed here
+    fetch(`${BACKEND_URL}/groups`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: groupName, creator: Number(creatorId) }),
     })
       .then(res => res.json())
       .then(data => alert(data.message))
-      .catch(err => alert("Error creating group 😢"));
+      .catch(() => alert("Error creating group 😢"));
   };
 
-  // Create Poll
+  // ✅ Create Poll
   const handleCreatePoll = () => {
-    fetch("http://localhost:5000/polls", {   // <- changed here
+    fetch(`${BACKEND_URL}/polls`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -40,12 +53,12 @@ function App() {
     })
       .then(res => res.json())
       .then(data => alert(data.message))
-      .catch(err => alert("Error creating poll 😢"));
+      .catch(() => alert("Error creating poll 😢"));
   };
 
-  // Vote Poll
+  // ✅ Vote Poll
   const handleVote = () => {
-    fetch(`http://localhost:5000/polls/${voteData.poll_id}/vote`, {   // <- changed here
+    fetch(`${BACKEND_URL}/polls/${voteData.poll_id}/vote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -55,7 +68,7 @@ function App() {
     })
       .then(res => res.json())
       .then(data => alert(data.message))
-      .catch(err => alert("Error voting 😢"));
+      .catch(() => alert("Error voting 😢"));
   };
 
   return (
